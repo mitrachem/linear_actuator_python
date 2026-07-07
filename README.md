@@ -22,9 +22,12 @@ On boot the sketch prints `READY` and leaves the actuator stopped.
 
 - Arduino Uno (or any 5 V AVR board)
 - L298N dual H-bridge motor driver module
-- 12 V (or actuator-rated) DC linear actuator
-- External power supply matching the actuator's voltage/current
-- Common ground between the Arduino and the motor supply
+- Low-voltage DC linear actuator (powered from the Arduino — no external supply needed)
+
+> This actuator draws little enough current to run directly off the Arduino's 5 V rail
+> through the motor driver, so no separate power supply is required. If you later swap in a
+> higher-voltage or higher-current actuator, add an external supply to the driver's `VS`
+> input instead.
 
 ## Wiring
 
@@ -39,12 +42,12 @@ The sketch uses these Arduino pins:
 
 ### Motor driver → actuator / power
 
-| L298N pin       | Connects to                                             |
-|-----------------|---------------------------------------------------------|
-| `OUT1` / `OUT2` | The two leads of the linear actuator motor              |
-| `+12V` (VS)     | Positive terminal of the external actuator power supply |
-| `GND`           | Power-supply ground **and** Arduino GND (shared)        |
-| `+5V`           | Leave the onboard 5 V jumper in place if VS ≤ 12 V; otherwise power logic separately |
+| L298N pin       | Connects to                                                    |
+|-----------------|----------------------------------------------------------------|
+| `OUT1` / `OUT2` | The two leads of the linear actuator motor                     |
+| `+12V` (VS)     | Arduino `5V` pin (powers the actuator through the driver)      |
+| `GND`           | Arduino `GND`                                                  |
+| `+5V`           | Leave the onboard 5 V jumper in place (logic drawn from VS)    |
 
 ### Diagram
 
@@ -54,16 +57,16 @@ The sketch uses these Arduino pins:
   |     D7 |----------->| ENA       |
   |     D6 |----------->| IN1   OUT1|----------[ + ]
   |     D4 |----------->| IN2   OUT2|----------[ - ]  Linear Actuator
-  |    GND |------+---->| GND       |
-  +--------+      |     |  +12V     |<---- +V  ]
-                  |     +-----------+          ] External DC supply
-                  +--------------------------- GND
+  |     5V |----------->| +12V (VS) |
+  |    GND |----------->| GND       |
+  +--------+            +-----------+
 ```
 
 ### Notes
 
-- **Common ground is mandatory** — the Arduino and the motor power supply must share GND
-  or the direction signals won't be interpreted correctly.
+- Power comes from the Arduino's `5V` pin into the driver's `VS` input — no external supply.
+- The L298N drops roughly 2 V, so the actuator sees ~3 V from the 5 V rail. If it's sluggish
+  or stalls, that voltage drop is the likely cause and a small external supply would help.
 - `ENA` is held HIGH (`analogWrite(ENA_PIN, 255)`) for full speed. To vary speed, write a
   lower PWM value (0–255) to D7.
 - Direction is set by the `IN1`/`IN2` pair:
@@ -72,8 +75,8 @@ The sketch uses these Arduino pins:
   - Stop: both LOW
 - If the actuator moves the opposite way from what you expect, swap the `OUT1`/`OUT2`
   leads (or swap the IN1/IN2 logic in the sketch).
-- Do **not** power the actuator from the Arduino 5 V pin — use an external supply sized for
-  the actuator's stall current.
+- Keep an eye on the Arduino's regulator — if the actuator gets warm/draws more than the
+  board's 5 V rail can supply, move it to an external supply on `VS`.
 
 ## Upload
 
